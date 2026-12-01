@@ -160,6 +160,26 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 .voice .wave i { width: 2px; border-radius: 1px; background: var(--peach); }
 .voice.playing .wave i { background: var(--blush); }
 .vcount { display: inline-flex; align-items: center; gap: 3px; margin-left: 10px; font-size: 11px; color: var(--blush); vertical-align: middle; }
+.lb { position: fixed; inset: 0; z-index: 50; background: rgba(43,29,24,.97); color: var(--lace); display: flex; flex-direction: column; animation: lbIn .2s ease-out; }
+@keyframes lbIn { from { opacity: 0; } }
+.lb-top { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: calc(var(--safe-top) + 10px) 14px 10px; }
+.lb-top button { display: flex; align-items: center; gap: 2px; color: var(--lace); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; padding: 6px 4px; justify-self: start; }
+.lb-top svg { width: 20px; height: 20px; }
+.lb-title { font-family: var(--serif); font-size: 19px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 56vw; }
+.lb-count { justify-self: end; font-size: 11px; letter-spacing: .14em; color: var(--peach); }
+.lb-track { flex: 1; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.lb-track::-webkit-scrollbar { display: none; }
+.lb-slide { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 8px 16px; margin: 0; }
+.lb-slide img { max-width: 100%; max-height: 100%; min-height: 0; flex: 1 1 auto; object-fit: contain; border-radius: 14px; }
+.lb-slide figcaption { flex: none; margin-top: 12px; text-align: center; font-family: var(--serif); font-style: italic; font-size: 17px; color: var(--peach); }
+.lb-dots { display: flex; justify-content: center; gap: 7px; padding: 10px 0 4px; }
+.lb-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(232,225,209,.3); transition: background .2s, transform .2s; }
+.lb-dots i.on { background: var(--lace); transform: scale(1.25); }
+.lb-nav { display: flex; justify-content: space-between; padding: 6px 14px calc(var(--safe-bottom) + 14px); }
+.lb-nav button { color: var(--peach); font-size: 10.5px; letter-spacing: .16em; text-transform: uppercase; padding: 10px 4px; display: flex; align-items: center; gap: 4px; }
+.lb-nav button[disabled] { opacity: .25; }
+.lb-nav svg { width: 16px; height: 16px; }
+.zoomable { cursor: zoom-in; }
 .phase .sync { font-size: 10.5px; color: var(--muted); letter-spacing: .06em; }
 .main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 16px 24px; }
 .tabbar { display: flex; border-top: 1px solid var(--line); background: var(--bg); padding-bottom: var(--safe-bottom); }
@@ -286,6 +306,7 @@ svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-widt
 <body>
 <div id="app"></div>
 <div id="sheet-root"></div>
+<div id="lb-root"></div>
 <div id="toast" class="toast hidden"></div>
 
 <script>
@@ -817,10 +838,11 @@ const ui = { tab: 'cand', search: '', hideElim: false, rankScope: 'group', rankC
 /* ---------- Navigation « retour » (bouton et geste de l'iPhone) ---------- */
 // Tant qu'un salon ou une fenêtre est ouvert, on garde une entrée d'historique « piège » :
 // le geste retour de l'iPhone (ou le bouton retour du navigateur) ferme alors la fenêtre / le salon.
-const layersOpen = () => !!$('#sheet-root').innerHTML || !!$('.room');
+const layersOpen = () => !!$('#lb-root').innerHTML || !!$('#sheet-root').innerHTML || !!$('.room');
 function ensureTrap() { if (!(history.state && history.state.mp === 'trap')) { try { history.pushState({ mp: 'trap' }, ''); } catch {} } }
 window.addEventListener('popstate', () => {
-  if ($('#sheet-root').innerHTML) closeSheet(true);
+  if ($('#lb-root').innerHTML) closeGallery();
+  else if ($('#sheet-root').innerHTML) closeSheet(true);
   else if ($('.room')) go('home', null, true);
   if (layersOpen()) ensureTrap();
 });
@@ -1110,6 +1132,7 @@ function buildRoomShell() {
   $('#search').addEventListener('input', e => { ui.search = e.target.value; renderCandidates(); });
   $('#hide-elim').onclick = () => { ui.hideElim = !ui.hideElim; renderCandidates(); };
   $('#cand-list').addEventListener('click', e => {
+    const g = e.target.closest('[data-gal]'); if (g) { openMissGallery(+g.dataset.gal); return; }
     const b = e.target.closest('[data-ci]'); if (b) openRating(+b.dataset.ci);
   });
   $('#rank-list').addEventListener('click', e => {
@@ -1231,7 +1254,7 @@ function renderCandidates() {
     const dots = CRITERIA.map((cr, k) => `<i class="${s.score(uid, ci, k) ? 'on' : ''}" title="${cr.t}"></i>`).join('');
     html += `
       <button class="cand ${c.elim ? 'elim' : ''} ${c.crown ? 'crowned' : ''}" data-ci="${ci}">
-        ${c.photo ? `<img class="photo" src="${c.photo}" alt="">` : `<span class="num">${c.n}</span>`}
+        ${c.photo ? `<img class="photo zoomable" data-gal="${ci}" src="${c.photo}" alt="">` : `<span class="num">${c.n}</span>`}
         <span class="info">
           <span class="name">${esc(c.title)}</span>
           ${c.place ? `<span class="tag">${c.place === 1 ? ICON.crown + ' ' : ''}${PLACES[c.place]}</span>` : c.name ? `<span class="sub">${esc(c.name)}</span>` : ''}
@@ -1536,6 +1559,61 @@ function togglePlay(id) {
   renderRatingBody();
 }
 
+/* ---------- Galerie photo plein écran ---------- */
+// Photos supplémentaires livrées avec l'app : miss/NN-1.jpg, miss/NN-2.jpg… (nombre par n° de candidate)
+const MISS_EXTRA_PHOTOS = {};
+function missPhotos(ci) {
+  const n = ci + 1, p = String(n).padStart(2, '0'), out = [];
+  if (session && session.photos[n]) out.push({ src: session.photos[n], cap: 'Photo ajoutée par l\'organisatrice' });
+  out.push({ src: `miss/${p}.jpg`, cap: 'Portrait officiel' });
+  out.push({ src: `miss/${p}-b.jpg`, cap: 'Photo officielle complète' });
+  for (let k = 1; k <= (MISS_EXTRA_PHOTOS[n] || 0); k++) out.push({ src: `miss/${p}-${k}.jpg`, cap: '' });
+  return out;
+}
+let gallery = null;
+function openGallery(items, start = 0, opts = {}) {
+  gallery = { items, opts };
+  const root = $('#lb-root');
+  root.innerHTML = `<div class="lb" role="dialog" aria-label="Galerie photo">
+    <div class="lb-top"><button id="lb-close">${ICON.back}Retour</button><span class="lb-title">${esc(opts.title || '')}</span><span class="lb-count" id="lb-count"></span></div>
+    <div class="lb-track" id="lb-track">${items.map(it => `<figure class="lb-slide"><img src="${it.src}" alt="" draggable="false">${it.cap ? `<figcaption>${esc(it.cap)}</figcaption>` : ''}</figure>`).join('')}</div>
+    <div class="lb-dots" id="lb-dots">${items.length > 1 && items.length <= 10 ? items.map(() => '<i></i>').join('') : ''}</div>
+    <div class="lb-nav">${opts.onPrev || opts.onNext ? `
+      <button id="lb-prev" ${opts.onPrev ? '' : 'disabled'}>${ICON.prev}${esc(opts.prevLabel || 'Précédente')}</button>
+      <button id="lb-next" ${opts.onNext ? '' : 'disabled'}>${esc(opts.nextLabel || 'Suivante')}${ICON.next}</button>` : ''}</div>
+  </div>`;
+  const track = $('#lb-track');
+  const update = () => {
+    const i = Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+    $('#lb-count').textContent = items.length > 1 ? `${i + 1} / ${items.length}` : '';
+    $('#lb-dots').querySelectorAll('i').forEach((d, k) => d.classList.toggle('on', k === i));
+  };
+  track.addEventListener('scroll', () => requestAnimationFrame(update), { passive: true });
+  requestAnimationFrame(() => { track.scrollLeft = start * track.clientWidth; update(); });
+  $('#lb-close').onclick = closeGallery;
+  if (opts.onPrev) $('#lb-prev').onclick = opts.onPrev;
+  if (opts.onNext) $('#lb-next').onclick = opts.onNext;
+  ensureTrap();
+}
+function closeGallery() { $('#lb-root').innerHTML = ''; gallery = null; }
+
+// Galerie d'une Miss, avec passage à la Miss précédente / suivante
+function openMissGallery(ci) {
+  const title = 'Miss ' + REGIONS[ci];
+  openGallery(missPhotos(ci), 0, {
+    title,
+    onPrev: ci > 0 ? () => openMissGallery(ci - 1) : null,
+    onNext: ci < NC - 1 ? () => openMissGallery(ci + 1) : null,
+    prevLabel: ci > 0 ? REGIONS[ci - 1] : 'Précédente',
+    nextLabel: ci < NC - 1 ? REGIONS[ci + 1] : 'Suivante',
+  });
+}
+// Galerie du palmarès : toutes les gagnantes, à faire défiler
+function openWinnersGallery(year) {
+  const items = PAST_WINNERS.map(w => ({ src: `hist/${w.y}.jpg`, cap: `${w.y} · ${w.name} · Miss ${w.region}` }));
+  openGallery(items, Math.max(0, PAST_WINNERS.findIndex(w => w.y === year)), { title: 'Les Miss France' });
+}
+
 /* ---------- Palmarès ---------- */
 function renderPalmares(el) {
   if (!el) return;
@@ -1548,7 +1626,7 @@ function renderPalmares(el) {
   el.innerHTML = `
     <div class="chips year-chips">${PAST_WINNERS.map(x => `<button class="chip ${x.y === w.y ? 'active' : ''}" data-year="${x.y}">${x.y}</button>`).join('')}</div>
     <div class="card winner-card">
-      <img class="sheet-photo" src="hist/${w.y}.jpg" alt="${esc(w.name)}" onerror="this.remove()">
+      <img class="sheet-photo zoomable" data-wgal="${w.y}" src="hist/${w.y}.jpg" alt="${esc(w.name)}" onerror="this.remove()">
       <div class="eyebrow">Miss France</div>
       <div class="yr">${w.y}</div>
       <div class="wname">${esc(w.name)}</div>
@@ -1588,6 +1666,7 @@ function renderPalmares(el) {
         </div>`).join('')}
     </div>`;
   el.querySelectorAll('[data-year]').forEach(b => b.onclick = () => { ui.histYear = +b.dataset.year; renderPalmares(el); });
+  el.querySelectorAll('[data-wgal]').forEach(img => img.onclick = () => openWinnersGallery(+img.dataset.wgal));
 }
 function regionHistory(region) {
   const ys = PAST_WINNERS.filter(x => x.region === region).map(x => x.y).sort((a, b) => a - b);
@@ -1644,6 +1723,7 @@ function openRating(ci) {
   const sh = sheetShell('<div id="rating"></div>');
   sh.addEventListener('click', e => {
     const s = session; if (!s) return;
+    if (e.target.closest('#open-gal')) { openMissGallery(ui.sheetCi); return; }
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'rec') { toggleRecording(ui.sheetCi); return; }
     if (b.id === 'rec-cancel') { cancelRecording(); renderRatingBody(); return; }
@@ -1696,7 +1776,8 @@ function renderRatingBody() {
       <button id="next" ${ci === NC - 1 ? 'disabled' : ''}>Suivante${ICON.next}</button>
     </div>
     <div class="sheet-head">
-      ${c.photo ? `<img class="sheet-photo" src="${c.photo}" alt="${esc(c.title)}">` : ''}
+      ${c.photo ? `<img class="sheet-photo zoomable" id="open-gal" src="${c.photo}" alt="${esc(c.title)}">` : ''}
+      ${c.photo ? '<div class="tiny muted" style="margin:-6px 0 8px;letter-spacing:.1em">Touche la photo pour voir la galerie</div>' : ''}
       <span class="num ${c.crown ? 'crowned' : ''}" ${c.photo ? 'style="display:none"' : ''}>${c.n}</span>
       <h2>${esc(c.title)}</h2>
       ${c.name ? `<div class="muted" style="margin-top:2px">${esc(c.name)}</div>` : ''}
@@ -1738,7 +1819,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', () => { if (session) session.flush(); });
 
 /* ---------- Mise à jour automatique : recharge l'app quand une nouvelle version est publiée ---------- */
-const APP_VERSION = '202611261805';
+const APP_VERSION = '202612010929';
 async function checkForUpdate() {
   try {
     const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
