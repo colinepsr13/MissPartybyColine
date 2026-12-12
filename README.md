@@ -1,3 +1,22 @@
+# 🎨 Portfolio de Coline Passerard (app gratuite)
+
+Le dossier [`docs/portfolio/`](docs/portfolio) contient ton portfolio 2025 sous forme d'**application web gratuite** :
+projets avec galeries photo plein écran, filtres (identité visuelle, print, web, réseaux sociaux, textile),
+compétences, parcours, boutons Appeler / E-mail / Partager, téléchargement du PDF, version **français / anglais**.
+Elle s'installe sur l'écran d'accueil (iPhone et Android) et fonctionne même hors connexion.
+
+**Adresse** (une fois GitHub Pages activé sur la branche qui contient ce dossier) :
+**https://colinepsr13.github.io/MissPartybyColine/portfolio/**
+
+**Ajouter ton e-mail** : dans `docs/portfolio/index.html`, remplace `EMAIL_A_REMPLACER` par ton adresse.
+Tant que ce n'est pas fait, les boutons e-mail sont simplement cachés.
+
+**Modifier un projet** : tout est dans la liste `PROJECTS` de `docs/portfolio/index.html` ; les images sont dans
+`docs/portfolio/img/`. Après une modification, change `VERSION` dans `docs/portfolio/sw.js` (ex. `portfolio-v2`)
+pour que les téléphones récupèrent la nouvelle version.
+
+---
+
 # 👑 Miss Party 2027
 
 ## 📱 Version web : gratuite, depuis l'iPhone, sans rien installer

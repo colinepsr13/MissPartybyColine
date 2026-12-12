@@ -1,0 +1,15 @@
+{
+  "name": "Coline Passerard · Portfolio",
+  "short_name": "Coline",
+  "description": "Portfolio 2025 : communication, marketing, identité visuelle, print et réseaux sociaux.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "lang": "fr",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
